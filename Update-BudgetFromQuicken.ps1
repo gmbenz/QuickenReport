@@ -287,7 +287,7 @@ function Open-AndCopy-MonthlyExpensesReport {
         throw "Could not activate the '$($quickenWindow.Title)' window."
     }
 
-    Write-Host "Activating Quicken window '$($quickenWindow.Title)' and opening Monthly Expenses (Alt+Shift+$(if ($PreviousMonth) { 'L' } else { 'E' }))..." -ForegroundColor Cyan
+    Write-Host "Activating Quicken window '$($quickenWindow.Title)'`nOpening Monthly Expenses (Alt+Shift+$(if ($PreviousMonth) { 'L' } else { 'E' }))..." -ForegroundColor Cyan
     $shell = New-Object -ComObject WScript.Shell
     # AppActivate is flaky (fails on titles containing [ ] and on slow redraws); SetForegroundWindow above is authoritative, verified next.
     if (-not (Wait-ForForegroundWindow -Handle $quickenWindow.Handle)) {
