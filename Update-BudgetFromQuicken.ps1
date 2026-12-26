@@ -287,7 +287,7 @@ function Open-AndCopy-MonthlyExpensesReport {
         throw "Could not activate the '$($quickenWindow.Title)' window."
     }
 
-    Write-Host "Activating Quicken window '$($quickenWindow.Title)' and opening Monthly Expenses..." -ForegroundColor Cyan
+    Write-Host "Activating Quicken window '$($quickenWindow.Title)' and opening Monthly Expenses (Alt+Shift+$(if ($PreviousMonth) { 'L' } else { 'E' }))..." -ForegroundColor Cyan
     $shell = New-Object -ComObject WScript.Shell
     # AppActivate is flaky (fails on titles containing [ ] and on slow redraws); SetForegroundWindow above is authoritative, verified next.
     if (-not (Wait-ForForegroundWindow -Handle $quickenWindow.Handle)) {
@@ -319,7 +319,7 @@ function Open-AndCopy-AccountBalancesReport {
         throw "The '$($quickenWindow.Title)' window never became the foreground window."
     }
 
-    Write-Host 'Opening Account Balances...' -ForegroundColor Cyan
+    Write-Host "Opening Account Balances (Alt+Shift+$(if ($PreviousMonth) { 'M' } else { 'B' }))..." -ForegroundColor Cyan
     $shell = New-Object -ComObject WScript.Shell
     $window = $null
     for ($attempt = 1; $attempt -le 3 -and -not $window; $attempt++) {
