@@ -278,7 +278,7 @@ function Wait-ForForegroundWindow {
 }
 
 function Open-AndCopy-MonthlyExpensesReport {
-    # Drive Quicken: focus the main window, send Alt+Shift+E, retry until the report window appears, then copy the grid.
+    # Drive Quicken: focus the main window, send Alt+Shift+[EL], retry until the report window appears, then copy the grid.
     $quickenWindow = Find-VisibleWindow -TitlePattern '*Quicken Classic Deluxe*' -ExactTitle 'Quicken Classic Deluxe'
     if (-not $quickenWindow) {
         throw "Could not find a visible Quicken window."
@@ -311,7 +311,7 @@ function Open-AndCopy-MonthlyExpensesReport {
 }
 
 function Open-AndCopy-AccountBalancesReport {
-    # Same approach as the expenses report: focus Quicken, send Alt+Shift+B, wait for the window, copy its grid.
+    # Same approach as the expenses report: focus Quicken, send Alt+Shift+[BM], wait for the window, copy its grid.
     $quickenWindow = Find-VisibleWindow -TitlePattern '*Quicken Classic Deluxe*' -ExactTitle 'Quicken Classic Deluxe'
     if (-not $quickenWindow) { throw "Could not find a visible Quicken window." }
     [void][QuickenReport.NativeMethods]::SetForegroundWindow($quickenWindow.Handle)
