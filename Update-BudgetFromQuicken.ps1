@@ -283,17 +283,17 @@ function Open-AndCopy-MonthlyExpensesReport {
     if (-not $quickenWindow) {
         throw "Could not find a visible Quicken window."
     }
+ 
+    Write-Host "Activating Quicken window '$($quickenWindow.Title)'" -ForegroundColor Cyan
     if (-not [QuickenReport.NativeMethods]::SetForegroundWindow($quickenWindow.Handle)) {
         throw "Could not activate the '$($quickenWindow.Title)' window."
     }
-
-    Write-Host "Activating Quicken window '$($quickenWindow.Title)'`nOpening Monthly Expenses (Alt+Shift+$(if ($PreviousMonth) { 'L' } else { 'E' }))..." -ForegroundColor Cyan
     $shell = New-Object -ComObject WScript.Shell
-    # AppActivate is flaky (fails on titles containing [ ] and on slow redraws); SetForegroundWindow above is authoritative, verified next.
     if (-not (Wait-ForForegroundWindow -Handle $quickenWindow.Handle)) {
         throw "The '$($quickenWindow.Title)' window never became the foreground window."
     }
 
+    Write-Host "Opening Monthly Expenses (Alt+Shift+$(if ($PreviousMonth) { 'L' } else { 'E' }))..." -ForegroundColor Cyan
     $maxAttempts = 3
     for ($attempt = 1; $attempt -le $maxAttempts; $attempt++) {
         $shell.SendKeys($(if ($PreviousMonth) { '%+L' } else { '%+E' }))
