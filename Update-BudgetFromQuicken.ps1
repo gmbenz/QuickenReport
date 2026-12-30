@@ -11,6 +11,7 @@
     amount unless its formula uses a SUM function (including SUMIF and SUMIFS). SUM formulas
     are left alone, while formulas that add individual items can be updated. Ambiguous
     (multiple candidate rows) or unmatched names are reported so they can be handled manually.
+    In Medical categories, CVS and CVS Pharmacy are treated as the same payee.
 
     Connects to Excel via COM. If the workbook is already open, it is updated in place;
     otherwise it is opened (and, if this script started Excel itself, closed again when done).
@@ -103,6 +104,9 @@ $entertainmentChildMap = @{
 }
 $vendorMap = @{
     'state farm insurance' = 'State Farm'
+}
+$medicalVendorMap = @{
+    'cvs pharmacy' = 'CVS'
 }
 $protectedSpreadsheetNames = @('Savings')
 
@@ -414,7 +418,11 @@ $mappedEntries = foreach ($entry in $data.Entries | Where-Object {
         if ($entry.Section -ieq 'INCOME') {
             $map = @{ $quickenKey = $canonicalVendor }
             $scope = 'Income'
-        } elseif ($currentSection -ieq 'Medical') {
+        } elseif ($currentSection -ieq 'Medical' -or $entry.Category -like 'Medical*') {
+            if ($medicalVendorMap.ContainsKey($quickenKey)) {
+                $canonicalVendor = $medicalVendorMap[$quickenKey]
+                $quickenKey = $canonicalVendor.ToLowerInvariant()
+            }
             $map = @{ $quickenKey = $canonicalVendor }
             $scope = 'Medical'
         } elseif ($currentSection -ieq 'Utilities-Entertainment') {
@@ -448,8 +456,11 @@ $mappedEntries = foreach ($entry in $data.Entries | Where-Object {
     $spreadsheetName = $null
     $scope = $null
 }
+# Keep medical aliases separate from identically named payees in other scopes.
 # Merge duplicates of the same target into one candidate; a multi-source candidate becomes a formula like =(a)+(b).
-$candidates = foreach ($group in ($mappedEntries | Group-Object -Property Name)) {
+$candidates = foreach ($group in ($mappedEntries | Group-Object -Property Name, {
+            $_.Scope -eq 'Medical' -and $medicalVendorMap.Values -contains $_.Name
+        })) {
     $amount = ($group.Group | Measure-Object -Property Amount -Sum).Sum
     $formula = if ($group.Count -gt 1) {
         $terms = @($group.Group | ForEach-Object {
@@ -458,7 +469,7 @@ $candidates = foreach ($group in ($mappedEntries | Group-Object -Property Name))
         '=' + ($terms -join '+')
     }
     [PSCustomObject]@{
-        Name    = $group.Name
+        Name    = $group.Group[0].Name
         Source  = ($group.Group.Source -join ' + ')
         Amount  = $amount
         Formula = $formula
@@ -568,6 +579,17 @@ $rowsByName = @{}
         }
 
         $matchingRows = $rowsByName[$candidate.Name.Trim().ToLowerInvariant()]
+        if ($candidate.Scope -eq 'Medical') {
+            foreach ($alias in $medicalVendorMap.Keys) {
+                if ($medicalVendorMap[$alias] -ieq $candidate.Name -and $rowsByName.ContainsKey($alias)) {
+                    if ($matchingRows) {
+                        $matchingRows = @($matchingRows) + @($rowsByName[$alias])
+                    } else {
+                        $matchingRows = $rowsByName[$alias]
+                    }
+                }
+            }
+        }
 
         if (-not $matchingRows -and $candidate.Scope -eq 'Medical' -and $medicalBlankRows.Count -gt 0) {
             $newRow = [int]$medicalBlankRows[0]
